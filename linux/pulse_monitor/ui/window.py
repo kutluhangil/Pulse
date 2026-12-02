@@ -11,7 +11,8 @@ from .. import fmt
 from ..i18n import _
 from ..levels import (activity, container_level, container_status, cpu_level, disk_level, display_name,
                       health_level, mem_level, running_count, sorted_containers, temp_level)
-from ..model import Snapshot
+from ..config import Preferences
+from ..model import Snapshot, pick_disk
 from ..monitor import CONNECTING, NOT_CONFIGURED, UNAUTHORIZED, Monitor
 from ..wording import (activity_text, container_state_text, health_label, memory_word, reason_text,
                        temperature_word)
@@ -47,11 +48,12 @@ def _page(child: Gtk.Widget) -> Gtk.ScrolledWindow:
 
 
 class PulseWindow(Adw.ApplicationWindow):
-    def __init__(self, app: Adw.Application, monitor: Monitor, open_url: Callable[[str], None],
+    def __init__(self, app: Adw.Application, monitor: Monitor, prefs: Preferences, open_url: Callable[[str], None],
                  show_logs: Callable, open_preferences: Callable[[], None]):
         super().__init__(application=app, title="Pulse", default_width=480, default_height=860)
         self.set_size_request(360, 480)
         self.monitor = monitor
+        self.prefs = prefs
         self.open_url = open_url
         self.show_logs = show_logs
         self.open_preferences = open_preferences
@@ -165,6 +167,11 @@ class PulseWindow(Adw.ApplicationWindow):
         self.disk_bar.add_offset_value("pulse-warn", 0.93)
         self.disk_bar.add_offset_value("pulse-critical", 1.0)
         self.disk_row = ResourceRow("drive-harddisk-symbolic", _("Storage"), self.disk_bar)
+        self.disk_switch = Gtk.Button(valign=Gtk.Align.CENTER, visible=False)
+        self.disk_switch.add_css_class("flat")
+        self.disk_switch.add_css_class("caption")
+        self.disk_switch.connect("clicked", self._next_disk)
+        self.disk_row.add_suffix(self.disk_switch)
         self.net_graph = Sparkline("green", ceiling=None)
         self.net_row = ResourceRow("network-transmit-receive-symbolic", _("Network"), self.net_graph)
         self.fan_bar = level_bar(0)
@@ -288,6 +295,16 @@ class PulseWindow(Adw.ApplicationWindow):
 
     # Refresh ---------------------------------------------------------------
 
+    def _next_disk(self, _button) -> None:
+        s = self.monitor.snapshot
+        if not s or len(s.disks) < 2:
+            return
+        current = pick_disk(s.disks, self.prefs.selected_disk)
+        i = (s.disks.index(current) + 1) % len(s.disks)
+        self.prefs.selected_disk = "" if i == 0 else s.disks[i].mount
+        self.prefs.save()
+        self.refresh()
+
     def refresh(self) -> None:
         m = self.monitor
         s = m.snapshot
@@ -359,8 +376,14 @@ class PulseWindow(Adw.ApplicationWindow):
             mem_level(mem))
         self.mem_graph.update([p.mem for p in hist])
 
-        if s.disks:
-            d = s.disks[0]
+        d = pick_disk(s.disks, self.prefs.selected_disk)
+        if d:
+            many = len(s.disks) > 1
+            self.disk_switch.set_visible(many)
+            if many:
+                self.disk_switch.set_label(_("Disk {n}").format(n=s.disks.index(d) + 1))
+                hint = _("Show the next disk")
+                self.disk_switch.set_tooltip_text(f"{d.mount} · {hint}")
             self.disk_row.show(f"{fmt.percent(d.used_percent)} %", _("{free} free · read {r} · write {w}").format(
                 free=fmt.bytes_(d.free), r=fmt.rate(d.readBps), w=fmt.rate(d.writeBps)), disk_level(d.used_percent))
             level_bar(d.used_percent / 100, self.disk_bar)

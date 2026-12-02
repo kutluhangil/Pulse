@@ -11,7 +11,8 @@ from pulse_monitor.client import base_url
 from pulse_monitor.config import Preferences, load_token, save_token
 from pulse_monitor.levels import (Level, attention_count, container_status, cpu_level, display_name,
                                   sorted_containers)
-from pulse_monitor.model import Container, UnsupportedVersion, decode_history, decode_snapshot, parse_time
+from pulse_monitor.model import (Container, Disk, HistoryPoint, UnsupportedVersion, decode_history, decode_snapshot,
+                                  parse_time, pick_disk)
 from pulse_monitor.sse import Event, SSEParser
 from pulse_monitor.wording import status_summary
 
@@ -138,6 +139,18 @@ def test_versions_and_release_parsing():
         updates.parse_release("{}")
 
 
+def test_pick_disk_falls_back_to_root(snap):
+    root = snap.disks[0]
+    data = Disk(mount="/srv/data", device="sdb1", total=1000, used=100, free=850)
+    disks = [root, data]
+    assert pick_disk(disks, "") is root
+    assert pick_disk(disks, "/srv/data") is data
+    assert pick_disk(disks, "/srv/gone") is root
+    assert pick_disk([], "") is None
+    snap.disks = disks
+    assert HistoryPoint.of(snap).dr == root.readBps  # history and alerts stay on the root disk
+
+
 def test_summary(snap):
     text = status_summary(snap)
     assert text.startswith("macmini-server · health 98 (Excellent)")
@@ -150,9 +163,11 @@ def test_preferences_and_token_round_trip(tmp_path, monkeypatch):
     prefs = Preferences.load()
     prefs.address = "host.ts.net:9123"
     prefs.alerts.hotC = 77
+    prefs.selected_disk = "/srv/data"
     prefs.save()
     again = Preferences.load()
     assert again.address == "host.ts.net:9123" and again.alerts.hotC == 77
+    assert again.selected_disk == "/srv/data"
     assert again.resolved_portainer() == "https://host.ts.net:9443"
     assert save_token("secret-token-value") == "file"
     token_file = tmp_path / "pulse" / "token"

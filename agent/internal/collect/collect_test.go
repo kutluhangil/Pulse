@@ -154,9 +154,9 @@ func TestDisk(t *testing.T) {
 	if !disks["sda"] || disks["dm-0"] || disks["loop0"] {
 		t.Errorf("physical disks = %v", disks)
 	}
-	io, err := readDiskIO(fs.proc("diskstats"), disks)
-	if err != nil || io.readBytes == 0 {
-		t.Errorf("io = %+v err=%v", io, err)
+	stats, err := readDiskStats(fs.proc("diskstats"))
+	if err != nil || stats["sda"].readBytes != 13444446*diskSectorBytes || stats["dm-0"].writeBytes == 0 {
+		t.Errorf("stats = %+v err=%v", stats, err)
 	}
 	if rate(100, 50, 1) != 0 {
 		t.Error("counter reset must give 0")

@@ -186,3 +186,59 @@ struct StatusDot: View {
             .shadow(color: Theme.color(level).opacity(0.6), radius: level == .good ? 0 : 2)
     }
 }
+
+/// Display name of a disk by its position in `Snapshot.disks` ("Disk 1" is root).
+func diskName(_ index: Int) -> String {
+    L("Disk \(String(index + 1))")
+}
+
+/// Small "1 2" pill that picks which disk the Free space tile shows. Only drawn
+/// when the server has more than one disk.
+struct DiskSwitch: View {
+    let disks: [Snapshot.Disk]
+    let selected: Int
+    let select: (Int) -> Void
+
+    var body: some View {
+        HStack(spacing: 1) {
+            ForEach(disks.indices, id: \.self) { i in
+                let on = i == selected
+                Button { select(i) } label: {
+                    Text(String(i + 1))
+                        .font(Theme.chip)
+                        .foregroundStyle(on ? Color.primary : Color.secondary)
+                        .frame(minWidth: 8)
+                        .padding(.horizontal, 3)
+                        .padding(.vertical, 1)
+                        .background(on ? Theme.accent.opacity(0.35) : .clear, in: .rect(cornerRadius: 4))
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .help("\(diskName(i)) · \(disks[i].mount)")
+                .accessibilityLabel(diskName(i))
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(1)
+        .background(Theme.chipFill, in: .rect(cornerRadius: 5))
+        .fixedSize()
+    }
+}
+
+/// VoiceOver for the disk switch: the tile reads which disk it shows and gets
+/// a "Next disk" action. Does nothing when there is only one disk.
+struct DiskSwitchAccessibility: ViewModifier {
+    let enabled: Bool
+    let value: String
+    let next: () -> Void
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content
+                .accessibilityValue(value)
+                .accessibilityAction(named: L("Next disk"), next)
+        } else {
+            content
+        }
+    }
+}

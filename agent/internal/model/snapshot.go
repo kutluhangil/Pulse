@@ -16,7 +16,7 @@ type Snapshot struct {
 	Thermal    Thermal     `json:"thermal"`
 	Fan        *Fan        `json:"fan"`
 	Mem        Mem         `json:"mem"`
-	Disks      []Disk      `json:"disks"`
+	Disks      []Disk      `json:"disks"` // [0] is always "/", then other mounted disks by mount path
 	Net        Net         `json:"net"`
 	Containers []Container `json:"containers"`
 	Docker     DockerState `json:"docker"`

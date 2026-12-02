@@ -141,6 +141,14 @@ public struct Snapshot: Codable, Sendable, Equatable {
     }
 }
 
+extension Snapshot {
+    /// The disk mounted at `mount`, or the root disk (`disks[0]`) when that
+    /// disk is gone or none was picked.
+    public func disk(mount: String?) -> Disk? {
+        disks.first { $0.mount == mount } ?? disks.first
+    }
+}
+
 public struct HistoryPoint: Codable, Sendable, Equatable {
     public var t: Int64
     public var cpu: Double

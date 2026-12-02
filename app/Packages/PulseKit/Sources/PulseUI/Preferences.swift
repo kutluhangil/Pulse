@@ -64,6 +64,8 @@ public final class Preferences {
     public var autoCheckUpdates: Bool { didSet { defaults.set(autoCheckUpdates, forKey: Keys.autoUpdates) } }
     public var lastUpdateCheck: Date? { didSet { defaults.set(lastUpdateCheck, forKey: Keys.lastUpdateCheck) } }
     public var notifiedUpdateTag: String? { didSet { defaults.set(notifiedUpdateTag, forKey: Keys.notifiedUpdate) } }
+    /// Mount point shown by the Free space tile; empty means the root disk.
+    public var selectedDisk: String { didSet { defaults.set(selectedDisk, forKey: Keys.selectedDisk) } }
     public var language: AppLanguage {
         didSet {
             defaults.set(language.rawValue, forKey: Keys.language)
@@ -94,6 +96,7 @@ public final class Preferences {
         static let autoUpdates = "autoCheckUpdates"
         static let lastUpdateCheck = "lastUpdateCheck"
         static let notifiedUpdate = "notifiedUpdateTag"
+        static let selectedDisk = "selectedDisk"
     }
 
     public static let maxMenuFields = 3
@@ -118,6 +121,7 @@ public final class Preferences {
         autoCheckUpdates = defaults.object(forKey: Keys.autoUpdates) as? Bool ?? true
         lastUpdateCheck = defaults.object(forKey: Keys.lastUpdateCheck) as? Date
         notifiedUpdateTag = defaults.string(forKey: Keys.notifiedUpdate)
+        selectedDisk = defaults.string(forKey: Keys.selectedDisk) ?? ""
         language = defaults.string(forKey: Keys.language).flatMap(AppLanguage.init) ?? .system
     }
 

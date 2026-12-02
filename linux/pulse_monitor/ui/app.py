@@ -99,7 +99,7 @@ class PulseApp(Adw.Application):
 
     def show_window(self):
         if self.window is None:
-            self.window = PulseWindow(self, self.monitor, self.open_url, self.show_logs, self.show_preferences)
+            self.window = PulseWindow(self, self.monitor, self.prefs, self.open_url, self.show_logs, self.show_preferences)
             self.window.connect("close-request", self._on_close)
             self._sync_update_banner()
         self.window.present()

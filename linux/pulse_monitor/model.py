@@ -177,6 +177,12 @@ class SystemInfo:
     rebootRequired: bool = False
 
 
+def pick_disk(disks: list[Disk], mount: str) -> Disk | None:
+    """The disk mounted at `mount`, or the root disk (always first) when it is
+    gone or none was picked."""
+    return next((d for d in disks if d.mount == mount), disks[0] if disks else None)
+
+
 @dataclass
 class Snapshot:
     v: int

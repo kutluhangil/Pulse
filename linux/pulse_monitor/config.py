@@ -34,6 +34,7 @@ class Preferences:
     last_update_check: float = 0.0
     notified_update: str = ""
     notifications_paused_until: float = 0.0
+    selected_disk: str = ""           # mount shown in the Storage row; "" is the root disk
     alerts: AlertSettings = field(default_factory=AlertSettings)
 
     @classmethod

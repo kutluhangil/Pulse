@@ -30,6 +30,28 @@ private func bitmap(_ img: NSImage, dark: Bool, scale: CGFloat = 4) -> CGImage {
 }
 
 @Suite struct MenuBarTests {
+    @Test func diskColumnStaysOnRootWithMoreDisks() throws {
+        var s = try snapshot()
+        var data = s.disks[0]
+        data.mount = "/srv/data"
+        data.used = 99
+        data.free = 1
+        s.disks.append(data)
+        let root = Int(s.disks[0].usedPercent.rounded())
+        let col = try #require(MenuBarRenderer.columns(for: s, fields: [.disk], live: true).first)
+        #expect(col.value == "\(root)%")
+    }
+
+    @MainActor @Test func diskChoiceIsRemembered() throws {
+        let suite = "pulse.tests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        #expect(Preferences(defaults: defaults).selectedDisk.isEmpty)
+        Preferences(defaults: defaults).selectedDisk = "/srv/data"
+        #expect(Preferences(defaults: defaults).selectedDisk == "/srv/data")
+        #expect(diskName(1) == "Disk 2")
+    }
+
     @Test func columnsFollowFieldsAndLevels() throws {
         var s = try snapshot()
         s.thermal.packageC = 91

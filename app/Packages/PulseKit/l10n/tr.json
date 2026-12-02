@@ -211,5 +211,7 @@
   "up %lldd %lldh": "%1$lldg %2$lldsa açık",
   "up %lldh %lldm": "%1$lldsa %2$llddk açık",
   "up %lldm": "%lld dk açık",
-  "⌃⌥⌘P shows or hides the panel from any app": "⌃⌥⌘P her uygulamadan paneli açar ya da kapatır"
+  "⌃⌥⌘P shows or hides the panel from any app": "⌃⌥⌘P her uygulamadan paneli açar ya da kapatır",
+  "Disk %@": "Disk %@",
+  "Next disk": "Sonraki disk"
 }

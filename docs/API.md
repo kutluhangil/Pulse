@@ -33,6 +33,8 @@ The Go source of truth is `agent/internal/model/snapshot.go`, and the Swift mirr
   "fan": { "label": "Exhaust", "rpm": 2000, "min": 2000, "max": 5500 },       // null when there is no fan
   "mem": { "total": 0, "used": 0, "available": 0, "cached": 0, "swapTotal": 0, "swapUsed": 0 },  // used = total - available
   "disks": [ { "mount": "/", "device": "ubuntu--vg-ubuntu--lv", "total": 0, "used": 0, "free": 0,
+               "readBps": 0, "writeBps": 0 },
+             { "mount": "/srv/data", "device": "sdb1", "total": 0, "used": 0, "free": 0,
                "readBps": 0, "writeBps": 0 } ],
   "net": { "iface": "enp1s0f0", "speedMbps": 1000, "rxBps": 0, "txBps": 0, "rxTotal": 0, "txTotal": 0 },
   "containers": [ { "id": "…", "name": "perde-site-site-1", "project": "perde-site", "image": "…",
@@ -50,6 +52,8 @@ Notes:
 - **Rates** (`usage`, `*Bps`) are measured since the previous sample (1 s apart). The agent's first sample reports 0.
 - **Container `cpu`** is a share of the whole machine (0 to 100), not of one core. Containers are polled every 5 s.
 - **Disk `used` and `free`** match `df`: blocks reserved for root count in neither.
+- **`disks[0]` is always the root filesystem** (`/`); the health score, alerts and the menu bar `DSK` use it. Every other mounted disk follows, sorted by mount path (at most 8): filesystems on a `/dev/…` block device (ext4, xfs, btrfs, exfat, …), without `/boot`, `/boot/efi`, snaps, tmpfs, overlay or squashfs. The mount table is read every second, so a disk mounted later appears without restarting the agent. In the container this needs the host root bind mount to be `rslave` (see `deploy/compose.yaml`).
+- **Disk rates**: `disks[0].readBps`/`writeBps` are machine-wide (all physical disks), the other entries report their own device.
 - **Probes** run every 60 s. A `checkedAt` of `0001-01-01T00:00:00Z` means the probe has not run yet.
 - **Health reasons** are codes the app turns into words: `cpu_high`, `mem_high`, `swap_high`, `disk_full`, `overheating`, `disk_io_heavy`, `container_down`, `site_down`, `reboot_required`, `security_updates`, `docker_unreachable`.
 

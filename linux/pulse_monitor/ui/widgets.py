@@ -159,6 +159,10 @@ class ResourceRow(Gtk.ListBoxRow):
             box.append(graph)
         self.set_child(box)
 
+    def add_suffix(self, widget: Gtk.Widget) -> None:
+        """Puts a small control between the texts and the value."""
+        self.value.get_parent().insert_child_after(widget, self.value.get_prev_sibling())
+
     def show(self, value: str, detail: str, level: Level | None = None) -> None:
         self.value.set_label(value)
         self.detail.set_label(detail)

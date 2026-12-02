@@ -188,3 +188,34 @@ private func liveSnapshot() throws -> Snapshot {
         #expect(e.evaluate(nil, connected: false, now: t0 + 120).isEmpty)
     }
 }
+
+@Suite struct DiskSelectionTests {
+    private func twoDisks() throws -> Snapshot {
+        var s = try liveSnapshot()
+        var data = s.disks[0]
+        data.mount = "/srv/data"
+        data.device = "sdb1"
+        data.total = 984_373_000_000
+        s.disks.append(data)
+        return s
+    }
+
+    @Test func picksTheChosenDiskOrFallsBackToRoot() throws {
+        let s = try twoDisks()
+        #expect(s.disk(mount: "")?.mount == "/")
+        #expect(s.disk(mount: nil)?.mount == "/")
+        #expect(s.disk(mount: "/srv/data")?.device == "sdb1")
+        #expect(s.disk(mount: "/srv/gone")?.mount == "/")
+        var empty = s
+        empty.disks = []
+        #expect(empty.disk(mount: "/") == nil)
+    }
+
+    @Test func extraDisksDoNotChangeRootDrivenValues() throws {
+        var s = try twoDisks()
+        s.disks[1].used = s.disks[1].total
+        s.disks[1].free = 0
+        #expect(HistoryPoint(s).dr == s.disks[0].readBps)
+        #expect(s.disks.first?.mount == "/")
+    }
+}

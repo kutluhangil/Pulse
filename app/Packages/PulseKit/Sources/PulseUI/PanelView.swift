@@ -35,7 +35,7 @@ public struct PanelView: View {
                 if monitor.connection != .live {
                     ConnectionBanner(monitor: monitor, actions: actions)
                 }
-                MetricsGrid(snapshot: s, history: monitor.history, latencyMs: monitor.latencyMs)
+                MetricsGrid(snapshot: s, history: monitor.history, latencyMs: monitor.latencyMs, prefs: prefs)
                     .opacity(monitor.isStale ? 0.55 : 1)
                 if !s.probes.isEmpty { SitesSection(probes: s.probes) }
                 ContainersSection(snapshot: s, prefs: prefs, actions: actions)
@@ -173,6 +173,7 @@ struct MetricsGrid: View {
     let snapshot: Snapshot
     let history: ChartHistory
     let latencyMs: Double?
+    let prefs: Preferences
 
     private let columns = [GridItem(.flexible(), spacing: Theme.gap), GridItem(.flexible(), spacing: Theme.gap)]
 
@@ -225,17 +226,38 @@ struct MetricsGrid: View {
     }
 
     @ViewBuilder private var disk: some View {
-        if let d = snapshot.disks.first {
+        if let d = snapshot.disk(mount: prefs.selectedDisk) {
             let level = Level.disk(d.usedPercent)
             let free = Format.bytes(d.free)
+            let index = snapshot.disks.firstIndex(of: d) ?? 0
+            let switchable = snapshot.disks.count > 1
+            let rates = L("Disk read \(Format.rate(d.readBps).text) · write \(Format.rate(d.writeBps).text)")
             Tile(icon: "internaldrive", title: L("Free space"), chip: Format.bytes(d.total).text,
                  chipLevel: level == .good ? nil : level) {
-                BigValue(number: free.number, unit: free.unit)
+                if switchable {
+                    HStack(spacing: 4) {
+                        BigValue(number: free.number, unit: free.unit)
+                        Spacer(minLength: 0)
+                        DiskSwitch(disks: snapshot.disks, selected: index, select: selectDisk)
+                    }
+                } else {
+                    BigValue(number: free.number, unit: free.unit)
+                }
                 Meter(fraction: d.usedPercent / 100, color: level == .good ? Theme.accent : Theme.color(level))
                 Caption(text: L("\(Format.bytes(d.used).text) used · \(Format.percent(d.usedPercent))%"))
             }
-            .help(L("Disk read \(Format.rate(d.readBps).text) · write \(Format.rate(d.writeBps).text)"))
+            .help(switchable ? "\(diskName(index)) · \(d.mount) · \(rates)" : rates)
+            .modifier(DiskSwitchAccessibility(enabled: switchable, value: "\(diskName(index)), \(d.mount)") {
+                selectDisk((index + 1) % snapshot.disks.count)
+            })
         }
+    }
+
+    private func selectDisk(_ index: Int) {
+        guard snapshot.disks.indices.contains(index) else { return }
+        // The root disk is stored as "" so a renamed root mount never strands the choice.
+        let mount = index == 0 ? "" : snapshot.disks[index].mount
+        withAnimation(.smooth(duration: 0.25)) { prefs.selectedDisk = mount }
     }
 
     private var network: some View {

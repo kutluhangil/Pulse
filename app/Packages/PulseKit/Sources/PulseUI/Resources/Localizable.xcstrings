@@ -721,6 +721,16 @@
         }
       }
     },
+    "Disk %@": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk %@"
+          }
+        }
+      }
+    },
     "Disk I/O": {
       "localizations": {
         "tr": {
@@ -1347,6 +1357,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ağ yok"
+          }
+        }
+      }
+    },
+    "Next disk": {
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonraki disk"
           }
         }
       }
